@@ -10,7 +10,9 @@ migration proceeds.
   constructs the Community service bundle with the built-in SQLAlchemy adapters.
 - `ServiceWrappers(users=..., datasets=...)` supplies immutable, optional wrapper callables. Each
   receives one fully composed Community service and returns the service contract exposed to the
-  application. Wrappers are applied exactly once; close over integrator policy state instead of
+  application. `UserServiceContract` is the provider-neutral user lifecycle boundary: it exposes
+  stable installation-local user IDs and contains no tenant, provider, routing, or Cloud storage
+  concepts. Wrappers are applied exactly once; close over integrator policy state instead of
   expecting Community sessions or repositories.
 - `create_application(services, ...)` constructs the combined FastAPI and Flask application from
   the complete bundle returned by `create_community_services`. Adapters never construct missing

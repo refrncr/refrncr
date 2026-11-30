@@ -1,6 +1,7 @@
 """Identity-domain services, errors, and supporting behavior."""
 
 from refrncr.identity.authentication import AuthenticationService
+from refrncr.identity.contracts import UserServiceContract
 from refrncr.identity.errors import (
     IdentityAuthorizationError,
     IdentityConflictError,
@@ -36,6 +37,7 @@ __all__ = [
     "SessionService",
     "TeamService",
     "UserService",
+    "UserServiceContract",
     "normalize_email",
     "normalize_team_name",
     "require_admin",
