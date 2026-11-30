@@ -18,6 +18,7 @@ from refrncr.integration import (
     NotFoundError,
     ResourceTypeRegistry,
     ServiceWrappers,
+    UserServiceContract,
     ValidationError,
     create_application,
     create_community_services,
@@ -43,6 +44,7 @@ def test_integration_exposes_application_and_error_contract():
         "NotFoundError",
         "ResourceTypeRegistry",
         "ServiceWrappers",
+        "UserServiceContract",
         "ValidationError",
         "create_application",
         "create_community_services",
@@ -76,14 +78,62 @@ def test_integration_exposes_application_and_error_contract():
     )
 
 
+class _StructuralUsers:
+    """Deliberately not a UserService subclass: this exercises the Protocol boundary."""
+
+    def __init__(self, wrapped: UserServiceContract):
+        self._wrapped = wrapped
+        self.calls = []
+
+    def bootstrap_organisation(self, *args, **kwargs):
+        return self._wrapped.bootstrap_organisation(*args, **kwargs)
+
+    def create_initial_admin(self, *args, **kwargs):
+        return self._wrapped.create_initial_admin(*args, **kwargs)
+
+    def has_users(self, *args, **kwargs):
+        self.calls.append("has_users")
+        return self._wrapped.has_users(*args, **kwargs)
+
+    def create_user(self, *args, **kwargs):
+        return self._wrapped.create_user(*args, **kwargs)
+
+    def change_email(self, *args, **kwargs):
+        return self._wrapped.change_email(*args, **kwargs)
+
+    def disable_user(self, *args, **kwargs):
+        return self._wrapped.disable_user(*args, **kwargs)
+
+    def enable_user(self, *args, **kwargs):
+        return self._wrapped.enable_user(*args, **kwargs)
+
+    def delete_user(self, *args, **kwargs):
+        return self._wrapped.delete_user(*args, **kwargs)
+
+    def list_users(self, *args, **kwargs):
+        self.calls.append("list_users")
+        return self._wrapped.list_users(*args, **kwargs)
+
+    def recover_administrator_password(self, *args, **kwargs):
+        return self._wrapped.recover_administrator_password(*args, **kwargs)
+
+    def update_theme_preference(self, *args, **kwargs):
+        return self._wrapped.update_theme_preference(*args, **kwargs)
+
+
 def test_integration_applies_service_wrappers_once(tmp_path):
-    engine = create_database_engine(f"sqlite:///{tmp_path / 'wrappers.db'}")
+    database_url = f"sqlite:///{tmp_path / 'wrappers.db'}"
+    prepare_database(database_url)
+    engine = create_database_engine(database_url)
     sessions = create_session_factory(engine)
     calls = []
+    structural_users = None
 
-    def wrap_users(service):
+    def wrap_users(service: UserServiceContract) -> UserServiceContract:
+        nonlocal structural_users
         calls.append(("users", service))
-        return service
+        structural_users = _StructuralUsers(service)
+        return structural_users
 
     def wrap_datasets(service):
         calls.append(("datasets", service))
@@ -95,7 +145,20 @@ def test_integration_applies_service_wrappers_once(tmp_path):
         wrappers=ServiceWrappers(users=wrap_users, datasets=wrap_datasets),
     )
 
-    assert calls == [("users", services.users), ("datasets", services.datasets)]
+    assert calls[0][0] == "users"
+    assert calls[0][1] is not services.users
+    assert calls[1] == ("datasets", services.datasets)
+    assert services.users is structural_users
+
+    services.users.create_initial_admin(
+        "administrator@example.com", "Administrator", "correct horse battery staple"
+    )
+    application = create_application(services, readiness_engine=engine)
+    with TestClient(application, base_url="https://testserver") as client:
+        assert client.get("/setup", follow_redirects=False).status_code == 302
+
+    assert structural_users is not None
+    assert structural_users.calls == ["has_users"]
     engine.dispose()
 
 

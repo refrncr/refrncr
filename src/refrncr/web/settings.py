@@ -20,7 +20,7 @@ from refrncr.authorization import (
 from refrncr.clock import Clock
 from refrncr.datasets import parse_expected_revision
 from refrncr.errors import ConflictError, NotFoundError, ValidationError
-from refrncr.identity import UserService
+from refrncr.identity import UserServiceContract
 from refrncr.identity.api_keys import LIFETIME, ApiKeyService
 from refrncr.ports import PersistenceConflictError
 from refrncr.web.routing import authenticated_route, capability_route, no_store_route
@@ -34,7 +34,7 @@ class CapabilityResolver(Protocol):
 
 @dataclass(frozen=True)
 class SettingsContext:
-    users: UserService
+    users: UserServiceContract
     api_keys: ApiKeyService | None
     installation_settings: InstallationSettingsService | None
     clock: Clock
@@ -247,7 +247,7 @@ def appearance_settings():
 def register_settings_blueprint(
     app: Flask,
     *,
-    users: UserService,
+    users: UserServiceContract,
     api_keys: ApiKeyService | None,
     installation_settings: InstallationSettingsService | None,
     clock: Clock,

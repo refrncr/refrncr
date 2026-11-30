@@ -10,7 +10,7 @@ from flask import Blueprint, Flask, current_app, redirect, request, url_for
 
 from refrncr.errors import DomainError
 from refrncr.hierarchies.imports import HierarchyImportService
-from refrncr.identity import AuthenticationService, SessionService, UserService
+from refrncr.identity import AuthenticationService, SessionService, UserServiceContract
 from refrncr.identity.login_security import (
     MAX_BROWSER_LOGIN_IDENTIFIER_CODEPOINTS,
     BrowserAuthenticationAdmissionGuard,
@@ -52,7 +52,7 @@ class SecurityAuditor(Protocol):
 
 @dataclass(frozen=True)
 class AuthContext:
-    users: UserService
+    users: UserServiceContract
     authentication: AuthenticationService
     sessions: SessionService
     record_imports: DatasetRecordImportService | None
@@ -235,7 +235,7 @@ def logout():
 def register_auth_blueprint(
     app: Flask,
     *,
-    users: UserService,
+    users: UserServiceContract,
     authentication: AuthenticationService,
     sessions: SessionService,
     record_imports: DatasetRecordImportService | None,

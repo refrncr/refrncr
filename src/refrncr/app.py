@@ -36,6 +36,7 @@ from refrncr.identity import (
     SessionService,
     TeamService,
     UserService,
+    UserServiceContract,
 )
 from refrncr.identity.api_keys import ApiKeyService, configured_api_keys
 from refrncr.identity.login_security import SourceIdentityResolver
@@ -59,7 +60,7 @@ from refrncr.web.proxy import TrustedProxyMiddleware
 class ServiceWrappers:
     """Optional integrator wrappers applied once during Community composition."""
 
-    users: Callable[[UserService], UserService] | None = None
+    users: Callable[[UserServiceContract], UserServiceContract] | None = None
     datasets: Callable[[DatasetService], DatasetService] | None = None
 
 
@@ -70,7 +71,7 @@ class CommunityServices:
     api_keys: ApiKeyService | None
     dataset_versions: DatasetVersionService
     audit_history: AuditHistoryService
-    users: UserService
+    users: UserServiceContract
     authentication: AuthenticationService
     sessions: SessionService
     teams: TeamService

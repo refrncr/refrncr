@@ -9,6 +9,7 @@ from refrncr.cli import (
     prepare_database,
 )
 from refrncr.errors import AuthorizationError, ConflictError, NotFoundError, ValidationError
+from refrncr.identity import UserServiceContract
 from refrncr.operational import database_is_ready, expected_database_revision
 from refrncr.persistence.database import create_database_engine, create_session_factory
 
@@ -22,6 +23,7 @@ __all__ = (
     "NotFoundError",
     "ResourceTypeRegistry",
     "ServiceWrappers",
+    "UserServiceContract",
     "ValidationError",
     "create_application",
     "create_community_services",

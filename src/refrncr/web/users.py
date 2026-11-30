@@ -8,7 +8,7 @@ from typing import Any, Protocol
 from flask import Blueprint, Flask, abort, current_app, redirect, render_template, request, url_for
 
 from refrncr.errors import ConflictError, NotFoundError, ValidationError
-from refrncr.identity import MembershipService, UserService
+from refrncr.identity import MembershipService, UserServiceContract
 from refrncr.web.routing import capability_route
 
 blueprint = Blueprint("users", __name__)
@@ -28,7 +28,7 @@ class NavigationResolver(Protocol):
 
 @dataclass(frozen=True)
 class UsersContext:
-    users: UserService
+    users: UserServiceContract
     memberships: MembershipService
     require_capability: CapabilityResolver
     require_csrf: CsrfValidator
@@ -144,7 +144,7 @@ def change_user_email(target_id: str):
 def register_users_blueprint(
     app: Flask,
     *,
-    users: UserService,
+    users: UserServiceContract,
     memberships: MembershipService,
     require_capability: CapabilityResolver,
     require_csrf: CsrfValidator,
