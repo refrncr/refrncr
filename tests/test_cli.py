@@ -10,6 +10,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.engine import URL, make_url
@@ -322,11 +323,13 @@ def test_recover_admin_fails_safely_when_database_needs_migration(tmp_path, caps
     assert new_password not in captured.out + captured.err
     engine = create_database_engine(cli.sqlite_url(database))
     try:
-        services = cli.create_community_services(
-            create_session_factory(engine), cli.ResourceTypeRegistry()
-        )
-        assert services.authentication.authenticate("admin@example.com", old_password) is not None
-        assert services.authentication.authenticate("admin@example.com", new_password) is None
+        with engine.connect() as connection:
+            stored_hash = connection.scalar(
+                text("SELECT password_hash FROM users WHERE email = 'admin@example.com'")
+            )
+        assert PasswordHasher().verify(stored_hash, old_password)
+        with pytest.raises(VerifyMismatchError):
+            PasswordHasher().verify(stored_hash, new_password)
     finally:
         engine.dispose()
 

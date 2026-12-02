@@ -14,6 +14,15 @@ migration proceeds.
   stable installation-local user IDs and contains no tenant, provider, routing, or Cloud storage
   concepts. Wrappers are applied exactly once; close over integrator policy state instead of
   expecting Community sessions or repositories.
+- Invitation-based integrations use `create_pending_user(...)` followed by
+  `activate_pending_credential(user_id, password)`. A pending user has no password hash, cannot
+  authenticate, and is inactive. Activation sets the first password, activates the account and
+  revokes any pre-existing sessions in one serialized Community transaction. Link tokens,
+  provider identities and tenant routing remain outside Community. A trusted integration can
+  complete an operator-issued reset link with `reset_credential(user_id, password)`; this also
+  revokes existing sessions and only accepts an active, non-deleted account.
+  A new installation uses `create_initial_pending_administrator(...)` instead. These module-level
+  functions are the supported trusted-integration boundary and are not browser routes.
 - `create_application(services, ...)` constructs the combined FastAPI and Flask application from
   the complete bundle returned by `create_community_services`. Adapters never construct missing
   services or recover them through private attributes.

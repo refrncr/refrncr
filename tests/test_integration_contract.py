@@ -20,15 +20,19 @@ from refrncr.integration import (
     ServiceWrappers,
     UserServiceContract,
     ValidationError,
+    activate_pending_credential,
     create_application,
     create_community_services,
     create_database_engine,
     create_initial_admin,
+    create_initial_pending_administrator,
+    create_pending_user,
     create_session_factory,
     database_is_ready,
     expected_database_revision,
     prepare_database,
     recover_administrator_password,
+    reset_credential,
 )
 from refrncr.integration import (
     __all__ as public_names,
@@ -46,15 +50,19 @@ def test_integration_exposes_application_and_error_contract():
         "ServiceWrappers",
         "UserServiceContract",
         "ValidationError",
+        "activate_pending_credential",
         "create_application",
         "create_community_services",
         "create_database_engine",
         "create_initial_admin",
+        "create_initial_pending_administrator",
+        "create_pending_user",
         "create_session_factory",
         "database_is_ready",
         "expected_database_revision",
         "prepare_database",
         "recover_administrator_password",
+        "reset_credential",
     }
     assert callable(create_application)
     assert callable(create_community_services)
@@ -64,6 +72,10 @@ def test_integration_exposes_application_and_error_contract():
     assert callable(database_is_ready)
     assert callable(expected_database_revision)
     assert callable(create_initial_admin)
+    assert callable(create_initial_pending_administrator)
+    assert callable(create_pending_user)
+    assert callable(activate_pending_credential)
+    assert callable(reset_credential)
     assert callable(recover_administrator_password)
     assert issubclass(NotFoundError, Exception)
     assert issubclass(ConflictError, Exception)
@@ -91,12 +103,27 @@ class _StructuralUsers:
     def create_initial_admin(self, *args, **kwargs):
         return self._wrapped.create_initial_admin(*args, **kwargs)
 
+    def create_initial_pending_admin(self, *args, **kwargs):
+        return self._wrapped.create_initial_pending_admin(*args, **kwargs)
+
     def has_users(self, *args, **kwargs):
         self.calls.append("has_users")
         return self._wrapped.has_users(*args, **kwargs)
 
     def create_user(self, *args, **kwargs):
         return self._wrapped.create_user(*args, **kwargs)
+
+    def create_pending_user(self, *args, **kwargs):
+        return self._wrapped.create_pending_user(*args, **kwargs)
+
+    def create_pending_user_for_integration(self, *args, **kwargs):
+        return self._wrapped.create_pending_user_for_integration(*args, **kwargs)
+
+    def activate_pending_credential(self, *args, **kwargs):
+        return self._wrapped.activate_pending_credential(*args, **kwargs)
+
+    def reset_credential(self, *args, **kwargs):
+        return self._wrapped.reset_credential(*args, **kwargs)
 
     def change_email(self, *args, **kwargs):
         return self._wrapped.change_email(*args, **kwargs)

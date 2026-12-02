@@ -351,6 +351,7 @@ def _validate_ref_121_schema(connection) -> None:
         "0034_ref_238",
         "0035_ref_294",
         "0036_ref_349",
+        "0037_rc_85",
     }:
         return
     inspector = inspect(connection)

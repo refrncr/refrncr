@@ -217,7 +217,7 @@ def test_dataset_and_team_grants_do_not_authorize(database_history, permission):
 def test_all_contracts_have_safe_presentations(database_history):
     h = database_history
     require_complete_presentation()
-    assert len(EVENTS) == len(ACTION_LABELS) == 56
+    assert len(EVENTS) == len(ACTION_LABELS) == 59
     assert ACTION_LABELS[("user", "password_recovered")] == "Administrator password recovered"
     assert (
         ACTION_LABELS[("dataset", "dataset.mapping_targets_updated")] == "Mapping targets updated"

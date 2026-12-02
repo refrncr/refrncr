@@ -76,6 +76,20 @@ class SqlAlchemyUserOperations:
             raise PasswordHashReplacementError("Password hash replacement failed") from None
         return result.rowcount == 1
 
+    def activate_pending_credential(self, user_id, replacement_hash, updated_at) -> bool:
+        result = self.session.execute(
+            update(User)
+            .where(User.id == user_id, User.credential_status == "pending")
+            .values(
+                password_hash=replacement_hash,
+                credential_status="active",
+                is_active=True,
+                updated_at=updated_at,
+            )
+        )
+        self.session.flush()
+        return result.rowcount == 1
+
     def update_theme_preference(self, user_id: str, theme_preference: str) -> User:
         user = self.get(user_id, for_update=True)
         if user is None:

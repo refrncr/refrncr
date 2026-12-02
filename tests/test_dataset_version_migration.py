@@ -135,7 +135,7 @@ def test_empty_upgrade_from_every_supported_revision(database_audit_db, revision
         config = config_for(connection)
         command.upgrade(config, revision)
         command.upgrade(config, "head")
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0036_ref_349"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0037_rc_85"
         assert connection.scalar(text("SELECT count(*) FROM dataset_versions")) == 0
 
 

@@ -106,7 +106,12 @@ _register(
 
 for _method, _action in (
     ("create_initial_admin", "created"),
+    ("create_initial_pending_admin", "invited"),
     ("create_user", "created"),
+    ("create_pending_user", "invited"),
+    ("create_pending_user_for_integration", "invited"),
+    ("activate_pending_credential", "credential_activated"),
+    ("reset_credential", "credential_reset"),
     ("change_email", "email_changed"),
     ("disable_user", "disabled"),
     ("enable_user", "enabled"),

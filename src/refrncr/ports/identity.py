@@ -15,7 +15,8 @@ class UserRecord(Protocol):
     id: str
     email: str
     display_name: str
-    password_hash: str
+    password_hash: str | None
+    credential_status: str
     role: str
     is_active: bool
     is_deleted: bool
@@ -102,7 +103,8 @@ class UserOperations(Protocol):
         *,
         email: str,
         display_name: str,
-        password_hash: str,
+        password_hash: str | None,
+        credential_status: str = "active",
         role: str,
         theme_preference: str,
         is_active: bool,
@@ -111,6 +113,10 @@ class UserOperations(Protocol):
 
     def replace_password_hash(
         self, user_id: str, expected_hash: str, replacement_hash: str
+    ) -> bool: ...
+
+    def activate_pending_credential(
+        self, user_id: str, replacement_hash: str, updated_at: datetime
     ) -> bool: ...
 
     def update_theme_preference(self, user_id: str, theme_preference: str) -> UserRecord: ...

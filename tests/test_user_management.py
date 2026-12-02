@@ -64,6 +64,70 @@ def test_single_community_organisation_and_initial_admin(services):
         )
 
 
+def test_pending_user_activates_once_and_revokes_existing_sessions(services):
+    factory, users, sessions = services
+    _organisation, admin = initial_admin(users)
+    pending = users.create_pending_user(admin.id, "invitee@example.com", "Invitee", role="user")
+    assert pending.credential_status == "pending"
+    assert pending.password_hash is None
+    assert not pending.is_active
+    assert (
+        AuthenticationService(users.uow).authenticate(pending.email, "new password value") is None
+    )
+
+    activated = users.activate_pending_credential(pending.id, "new password value")
+    assert activated.credential_status == "active"
+    assert activated.is_active
+    assert AuthenticationService(users.uow).authenticate(pending.email, "new password value")
+    assert users.activate_pending_credential(pending.id, "new password value").id == pending.id
+    with pytest.raises(ConflictError):
+        users.activate_pending_credential(pending.id, "another password value")
+
+    with factory() as session:
+        actions = list(session.scalars(select(AuditEvent.action).order_by(AuditEvent.timestamp)))
+    assert actions[-2:] == ["invited", "credential_activated"]
+
+
+def test_initial_pending_administrator_bootstraps_without_password(services):
+    factory, users, _sessions = services
+
+    pending = users.create_initial_pending_admin("owner@example.com", "Owner")
+
+    assert pending.role == "admin"
+    assert pending.credential_status == "pending"
+    assert pending.password_hash is None
+    assert not pending.is_active
+    with pytest.raises(ConflictError):
+        users.create_initial_pending_admin("other@example.com", "Other")
+    with factory() as session:
+        event = session.scalar(select(AuditEvent))
+    assert (event.action, event.actor_user_id, event.object_id) == (
+        "invited",
+        pending.id,
+        pending.id,
+    )
+
+
+def test_reset_credential_replaces_password_and_revokes_sessions(services):
+    factory, users, sessions = services
+    _organisation, admin = initial_admin(users)
+    user = users.create_user(
+        admin.id, "person@example.com", "Person", "correct horse battery staple"
+    )
+    token, _login = sessions.create(user)
+
+    reset = users.reset_credential(user.id, "replacement password")
+
+    assert PasswordHasher().verify(reset.password_hash, "replacement password")
+    assert AuthenticationService(users.uow).authenticate(user.email, "replacement password")
+    assert sessions.resolve(token) is None
+    with factory() as session:
+        events = list(session.scalars(select(AuditEvent).order_by(AuditEvent.timestamp)))
+    assert events[-1].action == "credential_reset"
+    assert events[-1].actor_user_id == user.id
+    assert events[-1].details is None
+
+
 def test_recover_administrator_password_replaces_credential_and_revokes_sessions(services):
     factory, users, sessions = services
     _organisation, admin = initial_admin(users)
