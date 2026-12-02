@@ -4,6 +4,16 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [0.1.0rc6] - 2026-12-02
+
+- Add the provider-independent user lifecycle integration contract used by Cloud to resolve,
+  create, update and deactivate tenant-bound identities without exposing tenant selection to
+  browser input (RC-83; #223).
+- Add pending Community credentials with supported create, one-time activation and active-user
+  reset boundaries. Pending users have no usable password until activation; activation and reset
+  revoke existing sessions and record the bounded credential audit events required by the Cloud
+  invitation and recovery flows (RC-85; #224).
+
 ## [0.1.0rc5] - 2026-11-26
 
 - Support secure browser sessions behind explicitly trusted TLS-terminating reverse proxies. A
