@@ -102,7 +102,16 @@ _EVENTS = (
     ),
     *(
         EventContract("user", action)
-        for action in ("created", "email_changed", "disabled", "enabled", "deleted")
+        for action in (
+            "created",
+            "invited",
+            "credential_activated",
+            "credential_reset",
+            "email_changed",
+            "disabled",
+            "enabled",
+            "deleted",
+        )
     ),
     EventContract("user", "password_recovered", actor="absent"),
     *(EventContract("team", action) for action in ("created", "renamed", "deleted")),

@@ -140,8 +140,12 @@
     "refrncr.identity.teams.TeamService.list_teams",
     "refrncr.identity.teams.TeamService.rename_team",
     "refrncr.identity.users.UserService.bootstrap_organisation",
+    "refrncr.identity.users.UserService.activate_pending_credential",
     "refrncr.identity.users.UserService.change_email",
     "refrncr.identity.users.UserService.create_initial_admin",
+    "refrncr.identity.users.UserService.create_initial_pending_admin",
+    "refrncr.identity.users.UserService.create_pending_user",
+    "refrncr.identity.users.UserService.create_pending_user_for_integration",
     "refrncr.identity.users.UserService.create_user",
     "refrncr.identity.users.UserService.delete_user",
     "refrncr.identity.users.UserService.disable_user",
@@ -149,6 +153,7 @@
     "refrncr.identity.users.UserService.has_users",
     "refrncr.identity.users.UserService.list_users",
     "refrncr.identity.users.UserService.recover_administrator_password",
+    "refrncr.identity.users.UserService.reset_credential",
     "refrncr.identity.users.UserService.update_theme_preference"
   ],
   "routes": [

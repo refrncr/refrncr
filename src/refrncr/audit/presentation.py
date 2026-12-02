@@ -44,6 +44,9 @@ ACTION_PRESENTATIONS = MappingProxyType(
             "Export and API access policy changed", False
         ),
         ("user", "created"): ActionPresentation("User created", False),
+        ("user", "invited"): ActionPresentation("User invited", False),
+        ("user", "credential_activated"): ActionPresentation("User credential activated", False),
+        ("user", "credential_reset"): ActionPresentation("User credential reset", False),
         ("user", "email_changed"): ActionPresentation("User email changed", False),
         ("user", "disabled"): ActionPresentation("User disabled", False),
         ("user", "enabled"): ActionPresentation("User enabled", False),

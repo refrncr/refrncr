@@ -87,7 +87,11 @@ def test_historical_action_names_and_object_types_are_stable():
             "security.login_failed security.session_rejected security.authorization_denied "
             "security.csrf_rejected security.workflow_token_rejected"
         ),
-        "user": "created email_changed disabled enabled deleted password_recovered",
+        "user": (
+            "created invited credential_activated credential_reset email_changed "
+            "disabled enabled deleted "
+            "password_recovered"
+        ),
         "team": "created renamed deleted",
         "membership": "created deleted",
         "grant": "created permission_changed deleted",
@@ -280,7 +284,12 @@ def test_every_audited_operation_has_behavior_cases():
             "refrncr.identity.api_keys.ApiKeyService.create_key",
             "refrncr.identity.api_keys.ApiKeyService.revoke_key",
             "refrncr.identity.users.UserService.create_initial_admin",
+            "refrncr.identity.users.UserService.create_initial_pending_admin",
             "refrncr.identity.users.UserService.recover_administrator_password",
+            "refrncr.identity.users.UserService.create_pending_user",
+            "refrncr.identity.users.UserService.create_pending_user_for_integration",
+            "refrncr.identity.users.UserService.activate_pending_credential",
+            "refrncr.identity.users.UserService.reset_credential",
             "refrncr.datasets.records.DatasetRecordService.export_dataset",
             "refrncr.datasets.dataset_diff.DatasetDiffService.open_review",
             "refrncr.versions.concepts.DatasetVersionConceptMixin.create_concept",

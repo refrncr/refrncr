@@ -18,6 +18,7 @@ def create_owned_dataset(service, actor_id, key, name, description, **kwargs):
 
 def _downgrade_linear_revisions(config, current):
     previous = {
+        "0037_rc_85": "0036_ref_349",
         "0031_ref_239": "0030_ref_205",
         "0032_ref_239": "0030_ref_205",
         "0033_ref_301": "0030_ref_205",

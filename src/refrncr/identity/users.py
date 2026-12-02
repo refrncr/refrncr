@@ -1,6 +1,7 @@
 """Identity user service."""
 
 from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
 
 from refrncr.audit import record_audit
 from refrncr.identity.errors import (
@@ -61,6 +62,17 @@ class UserService:
             self._add_audit(uow, self._audit(user.id, user, "created"))
             return user
 
+    def create_initial_pending_admin(self, email: str, display_name: str) -> UserRecord:
+        self.bootstrap_organisation()
+        with self.uow(write=True, serialized=True) as uow:
+            self._lock_organisation(uow)
+            if uow.users.count() != 0:
+                raise IdentityConflictError("Initial setup has already been completed")
+            user = self._pending_user(uow, email, display_name, "admin")
+            uow.flush()
+            self._add_audit(uow, self._audit(user.id, user, "invited"))
+            return user
+
     def has_users(self) -> bool:
         with self.uow() as uow:
             return uow.users.count() != 0
@@ -82,6 +94,75 @@ class UserService:
                 raise IdentityConflictError("Email already exists in this installation") from exc
             self._add_audit(uow, self._audit(actor.id, user, "created"))
             return user
+
+    def create_pending_user(
+        self, actor_id: str, email: str, display_name: str, role: str = "user"
+    ) -> UserRecord:
+        with self.uow(write=True) as uow:
+            actor = require_admin(uow, actor_id)
+            user = self._pending_user(uow, email, display_name, role)
+            try:
+                uow.flush()
+            except PersistenceConflictError as exc:
+                raise IdentityConflictError("Email already exists in this installation") from exc
+            self._add_audit(uow, self._audit(actor.id, user, "invited"))
+            return user
+
+    def create_pending_user_for_integration(
+        self, email: str, display_name: str, role: str = "user"
+    ) -> UserRecord:
+        """Create a pending user through the trusted embedding boundary."""
+        with self.uow(write=True, serialized=True) as uow:
+            self._lock_organisation(uow)
+            user = self._pending_user(uow, email, display_name, role)
+            try:
+                uow.flush()
+            except PersistenceConflictError as exc:
+                raise IdentityConflictError("Email already exists in this installation") from exc
+            self._add_audit(uow, self._audit(user.id, user, "invited"))
+            return user
+
+    def activate_pending_credential(self, user_id: str, password: str) -> UserRecord:
+        replacement = self.hasher.hash(validate_password(password))
+        with self.uow(write=True, serialized=True) as uow:
+            target = self._target(uow, user_id)
+            if target.credential_status == "active" and target.password_hash is not None:
+                try:
+                    matches = self.hasher.verify(target.password_hash, password)
+                except VerificationError:
+                    matches = False
+                if matches and target.is_active and not target.is_deleted:
+                    return target
+            if target.credential_status != "pending" or target.is_deleted:
+                raise IdentityConflictError("Pending credential is no longer available")
+            if not uow.users.activate_pending_credential(target.id, replacement, uow.now()):
+                raise IdentityConflictError("Pending credential changed concurrently")
+            uow.users.revoke_active_sessions(target.id, uow.now())
+            self._add_audit(uow, self._audit(target.id, target, "credential_activated"))
+            updated = uow.users.get(target.id)
+            if updated is None:
+                raise IdentityConflictError("Pending credential changed concurrently")
+            return updated
+
+    def reset_credential(self, user_id: str, password: str) -> UserRecord:
+        replacement = self.hasher.hash(validate_password(password))
+        with self.uow(write=True, serialized=True) as uow:
+            target = self._target(uow, user_id)
+            if (
+                target.credential_status != "active"
+                or not target.is_active
+                or target.is_deleted
+                or target.password_hash is None
+            ):
+                raise IdentityConflictError("Active credential is no longer available")
+            if not uow.users.replace_password_hash(target.id, target.password_hash, replacement):
+                raise IdentityConflictError("Active credential changed concurrently")
+            uow.users.revoke_active_sessions(target.id, uow.now())
+            self._add_audit(uow, self._audit(target.id, target, "credential_reset"))
+            updated = uow.users.get(target.id)
+            if updated is None:
+                raise IdentityConflictError("Active credential changed concurrently")
+            return updated
 
     def change_email(self, actor_id: str, target_id: str, email: str) -> UserRecord:
         with self.uow(write=True, serialized=True) as uow:
@@ -195,9 +276,27 @@ class UserService:
             email=normalize_email(email),
             display_name=display_name.strip(),
             password_hash=self.hasher.hash(validate_password(password)),
+            credential_status="active",
             role=role,
             theme_preference="system",
             is_active=True,
+            is_deleted=False,
+        )
+
+    @staticmethod
+    def _pending_user(uow: UnitOfWork, email: str, display_name: str, role: str) -> UserRecord:
+        if role not in {"admin", "user"}:
+            raise IdentityValidationError("Unknown role")
+        if not display_name.strip():
+            raise IdentityValidationError("Display name is required", field="display_name")
+        return uow.users.create(
+            email=normalize_email(email),
+            display_name=display_name.strip(),
+            password_hash=None,
+            credential_status="pending",
+            role=role,
+            theme_preference="system",
+            is_active=False,
             is_deleted=False,
         )
 

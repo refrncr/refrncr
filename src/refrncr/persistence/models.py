@@ -109,12 +109,24 @@ class User(Base):
         CheckConstraint(
             "theme_preference IN ('system', 'light', 'dark')", name="ck_users_theme_preference"
         ),
+        CheckConstraint(
+            "credential_status IN ('pending', 'active')",
+            name="ck_users_credential_status",
+        ),
+        CheckConstraint(
+            "(credential_status = 'pending' AND password_hash IS NULL AND NOT is_active) OR "
+            "(credential_status = 'active' AND password_hash IS NOT NULL)",
+            name="ck_users_pending_credential",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     email: Mapped[str] = mapped_column(String(320), unique=True)
     display_name: Mapped[str] = mapped_column(String(200))
-    password_hash: Mapped[str] = mapped_column(String(512))
+    password_hash: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    credential_status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default="active"
+    )
     role: Mapped[str] = mapped_column(String(16))
     theme_preference: Mapped[str] = mapped_column(
         String(8), default="system", server_default="system"
